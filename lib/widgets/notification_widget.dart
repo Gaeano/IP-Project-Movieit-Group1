@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hive/hive.dart';
 import 'package:movieit/theme/app_colors.dart';
 import 'package:movieit/widgets/notification_list.dart';
 

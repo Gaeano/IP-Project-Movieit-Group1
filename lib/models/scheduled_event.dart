@@ -1,49 +1,30 @@
-import 'package:flutter/rendering.dart';
-import 'package:hive/hive.dart';
-part 'scheduled_event.g.dart';
-
-@HiveType(typeId: 3)
-class ScheduledEvent extends HiveObject {
-  @HiveField(0)
+class ScheduledEvent {
   final String id; 
 
-  @HiveField(1)
   final String movieId;
 
-  @HiveField(2)
   final String movieTitle;
 
-  @HiveField(3)
   final String posterUrl;
 
-  @HiveField(4)
   final DateTime scheduledDate;
 
-  @HiveField(5)
   final String platform; 
 
-  @HiveField(6)
   final int runtime; 
 
-  @HiveField(7)
   final List<String> genres; 
 
-  @HiveField(8)
   bool isReviewed;
 
-  @HiveField(9)
   double? rating;
 
-  @HiveField(10)
   String? note;
 
-  @HiveField(11)
   bool isWatched;
 
-  @HiveField(12)
   final int reminderOffsetMinutes;
 
-  @HiveField(13)
   bool isNotified;
 
   ScheduledEvent({
@@ -62,4 +43,13 @@ class ScheduledEvent extends HiveObject {
     required this.reminderOffsetMinutes,
     this.isNotified = false,  
   });
+
+  factory ScheduledEvent.fromNight(Map<String, dynamic> row) => ScheduledEvent(
+    id: row['id'].toString(), movieId: row['tmdb_id'].toString(),
+    movieTitle: row['title'] as String? ?? '', posterUrl: row['poster_path'] as String? ?? '',
+    scheduledDate: DateTime.parse(row['starts_at'] as String), platform: row['platform'] as String? ?? '',
+    runtime: row['runtime_minutes'] as int? ?? 0, genres: List<String>.from(row['genres'] ?? const []),
+    isReviewed: row['is_reviewed'] as bool? ?? false, rating: (row['rating'] as num?)?.toDouble(), note: row['notes'] as String?,
+    isWatched: row['status'] == 'watched', reminderOffsetMinutes: row['reminder_lead_minutes'] as int? ?? 30,
+  );
 }

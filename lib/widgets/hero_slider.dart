@@ -3,14 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:movieit/models/movie_models.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
-import 'package:movieit/models/user_preferences.dart';
 import 'package:movieit/widgets/hover_action_btn.dart';
 import 'package:movieit/widgets/universal_banner.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
+import '../providers/auth_provider.dart';
 import 'dart:async';
 
-import '../services/local_db_service.dart';
 import '../models/watchlist_item.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 class HeroSlider extends StatefulWidget {
   final List<Movie> movies;
@@ -26,7 +26,6 @@ class _HeroSliderState extends State<HeroSlider> {
   int _currentHeroPage = 0;
   Timer? _autoScrollTimer;
   Logger log = Logger();
-  final LocalDbService _dbService = LocalDbService();
 
   @override
   void initState() {
@@ -179,16 +178,18 @@ class _HeroSliderState extends State<HeroSlider> {
 
                       const SizedBox(width: 15),
 
-                      ValueListenableBuilder<Box<WatchlistItem>>(
-                        valueListenable: _dbService.listenToWatchlist(),
-                        builder: (context, box, child) {
-                          final isInWatchlist = box.containsKey(item.id);
+                      Consumer<PlannerProvider>(builder: (context, planner, child) {
+                          final isInWatchlist = planner.isInWatchlist(item.id);
                           
                           return HoverActionBtn(
                             label: isInWatchlist ? 'Saved' : 'Save',
                             icon: isInWatchlist ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                             baseColor: isInWatchlist ? const Color(0xFFA970FF) : const Color(0xFF2D2D3A),
                             onTap: () async {
+                              if (!context.read<AuthProvider>().isAuthenticated) {
+                                context.go('/auth');
+                                return;
+                              }
                               String path = item.posterUrl ?? '';
                               if (path.startsWith('http')) {
                                 path = '/${Uri.parse(path).pathSegments.last}';
@@ -203,12 +204,17 @@ class _HeroSliderState extends State<HeroSlider> {
                                 cachedAt: DateTime.now().toUtc(),
                               );
                               
-                              await _dbService.toggleWatchlist(watchlistItem);
-
-                              final prefsBox = Hive.box<UserPreferences>('user_preferences');
-                              final prefs = prefsBox.get('current_prefs') ?? UserPreferences();
-
-                              if (prefs != null && prefs.notificationsEnabled) {
+                              try {
+                                await planner.toggleWatchlist(watchlistItem);
+                              } catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Could not update watchlist: $error')),
+                                  );
+                                }
+                                return;
+                              }
+                              if (planner.preferences.notificationsEnabled) {
                                     UniversalBanner.show(
                                       context: context,
                                       title: isInWatchlist ? "Removed from Watchlist" : "Added to Watchlist",
@@ -220,8 +226,7 @@ class _HeroSliderState extends State<HeroSlider> {
                               }
                             },
                           );
-                        },
-                      ),
+                        }),
                     ],
                   )
                 ],

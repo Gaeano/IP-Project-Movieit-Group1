@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hive/hive.dart';
 import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:movieit/models/scheduled_event.dart';
-import 'package:movieit/models/user_preferences.dart';
 import 'package:movieit/models/watchlist_item.dart';
-import 'package:movieit/services/local_db_service.dart';
+import 'package:provider/provider.dart';
+import 'package:movieit/providers/planner_provider.dart';
 import 'package:movieit/utils/tmdb_image_helper.dart';
 import 'package:movieit/widgets/universal_banner.dart';
 import '../services/api_client.dart';
@@ -352,7 +351,7 @@ class _ScheduleMovieModalState extends State<ScheduleMovieModal> {
                         child: ElevatedButton(
                           onPressed: (_selectedDate != null && _selectedTime != null && _selectedPlatform != null)
                               ? () async {
-                                final db = LocalDbService();
+                                final planner = context.read<PlannerProvider>();
 
                                 final scheduledDateTime = DateTime(
                                   _selectedDate!.year,
@@ -362,7 +361,7 @@ class _ScheduleMovieModalState extends State<ScheduleMovieModal> {
                                   _selectedTime!.minute,
                                 );
 
-                                if (!db.isInWatchlist(widget.movie.id)) {
+                                if (!planner.isInWatchlist(widget.movie.id)) {
                                   final watchlistItem = WatchlistItem(
                                     tmdbId: widget.movie.id,
                                     title: widget.movie.title,
@@ -372,7 +371,7 @@ class _ScheduleMovieModalState extends State<ScheduleMovieModal> {
                                     cachedAt: DateTime.now().toUtc(),
                                   );
 
-                                  await db.toggleWatchlist(watchlistItem);
+                                  await planner.toggleWatchlist(watchlistItem);
                                 }
 
                                 final parsedReminder = int.tryParse(_reminderController.text) ?? 10;
@@ -394,14 +393,11 @@ class _ScheduleMovieModalState extends State<ScheduleMovieModal> {
                                   isNotified: false,
                                 );
 
-                                await db.scheduleEvent(event);
+                                await planner.scheduleEvent(event);
 
                                 Navigator.of(context).pop();
 
-                                final prefsBox = Hive.box<UserPreferences>('user_preferences');
-                                final prefs = prefsBox.get('current_prefs') ?? UserPreferences();
-
-                                if (prefs != null && prefs.notificationsEnabled) {
+                                if (planner.preferences.notificationsEnabled) {
                                   UniversalBanner.show(     
                                     context: context,
                                     title: "${event.movieTitle} Successfully Scheduled!",
@@ -512,7 +508,6 @@ class _ScheduleFromWatchlistModalState extends State<ScheduleFromWatchlistModal>
       TextEditingController(text: '10');
   String _reminderUnit = 'Minutes';
   late List<WatchlistItem> _movies;
-  StreamSubscription<BoxEvent>? _watchlistSubscription;
 
   WatchlistItem get _current => _movies[_currentIndex];
 
@@ -520,17 +515,12 @@ class _ScheduleFromWatchlistModalState extends State<ScheduleFromWatchlistModal>
   void initState() {
     super.initState();
     _movies = List<WatchlistItem>.from(widget.movies);
-    _watchlistSubscription =
-        Hive.box<WatchlistItem>('watchlist').watch().listen((_) {
-      _syncMoviesWithWatchlist();
-    });
     _fetchPlatforms();
   }
 
   @override
   void dispose() {
     _reminderController.dispose();
-    _watchlistSubscription?.cancel();
     super.dispose();
   }
 
@@ -542,56 +532,6 @@ class _ScheduleFromWatchlistModalState extends State<ScheduleFromWatchlistModal>
     _isLoadingPlatforms = true;
     _reminderController.text = '10';
     _reminderUnit = 'Minutes';
-  }
-
-  void _syncMoviesWithWatchlist() {
-    final updatedMovies = Hive.box<WatchlistItem>('watchlist').values.toList();
-    final previousCurrentId =
-        _movies.isNotEmpty && _currentIndex < _movies.length
-            ? _movies[_currentIndex].tmdbId
-            : null;
-
-    if (updatedMovies.isEmpty) {
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-      return;
-    }
-
-    int nextIndex = _currentIndex;
-
-    if (previousCurrentId != null) {
-      final currentStillExists = updatedMovies.indexWhere(
-        (movie) => movie.tmdbId == previousCurrentId,
-      );
-
-      if (currentStillExists >= 0) {
-        nextIndex = currentStillExists;
-      } else if (_currentIndex >= updatedMovies.length) {
-        if (mounted) {
-          Navigator.of(context).pop();
-        }
-        return;
-      }
-    } else {
-      nextIndex = 0;
-    }
-
-    final currentChanged =
-        previousCurrentId == null ||
-        updatedMovies[nextIndex].tmdbId != previousCurrentId;
-
-    setState(() {
-      _movies = updatedMovies;
-      _currentIndex = nextIndex;
-      if (currentChanged) {
-        _resetSelectionState();
-      }
-    });
-
-    if (currentChanged) {
-      _fetchPlatforms();
-    }
   }
 
   void _goTo(int index) {
@@ -895,7 +835,7 @@ class _ScheduleFromWatchlistModalState extends State<ScheduleFromWatchlistModal>
                         child: ElevatedButton(
                           onPressed: (_selectedDate != null && _selectedTime != null && _selectedPlatform != null)
                               ? () async {
-                                  final db = LocalDbService();
+                                  final planner = context.read<PlannerProvider>();
                                   final scheduledDateTime = DateTime(
                                     _selectedDate!.year, _selectedDate!.month, _selectedDate!.day,
                                     _selectedTime!.hour, _selectedTime!.minute,
@@ -921,12 +861,10 @@ class _ScheduleFromWatchlistModalState extends State<ScheduleFromWatchlistModal>
                                     reminderOffsetMinutes: totalMinutesOffset,
                                     isNotified: false,
                                   );
-                                  await db.scheduleEvent(event);
+                                  await planner.scheduleEvent(event);
                                   if (!context.mounted) return;
                                   Navigator.of(context).pop();
-                                  final prefsBox = Hive.box<UserPreferences>('user_preferences');
-                                  final prefs = prefsBox.get('current_prefs');
-                                  if (prefs != null && prefs.notificationsEnabled) {
+                                  if (planner.preferences.notificationsEnabled) {
                                     UniversalBanner.show(
                                       context: context,
                                       title: '${event.movieTitle} Successfully Scheduled!',

@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:movieit/providers/planner_provider.dart';
 import 'package:movieit/models/scheduled_event.dart';
 import 'package:movieit/theme/app_colors.dart';
 import 'package:movieit/utils/tmdb_image_helper.dart';
@@ -10,12 +10,10 @@ class NotificationList extends StatelessWidget{
   const NotificationList({super.key});
     @override
     Widget build(BuildContext context) {
-      return ValueListenableBuilder<Box<ScheduledEvent>>(
-      valueListenable: Hive.box<ScheduledEvent>('scheduled_event').listenable(),
-      builder: (context, box, _) {
+      return Consumer<PlannerProvider>(builder: (context, planner, _) {
         final now = DateTime.now();
 
-        final upcomingEvents = box.values.where((event){
+        final upcomingEvents = planner.events.where((event){
           final difference =  event.scheduledDate.difference(now);
           return !difference.isNegative && difference.inHours <= 24;
         }).toList();
@@ -59,8 +57,7 @@ class NotificationList extends StatelessWidget{
             return _NotificationItem(event: event, now: now);
           },
         );
-      },
-      );
+      });
     } 
   }
   

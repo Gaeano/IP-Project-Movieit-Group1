@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
-import 'package:movieit/models/user_preferences.dart';
-import 'package:movieit/models/watchlist_item.dart';
+import 'package:provider/provider.dart';
+import 'package:movieit/providers/planner_provider.dart';
 import 'package:movieit/widgets/import_export_modal.dart';
 import 'package:movieit/widgets/schedule_movie_modal.dart';
 import 'package:movieit/widgets/universal_banner.dart';
@@ -19,7 +18,6 @@ import '../widgets/stats_card.dart';
 import '../widgets/streak_card.dart';
 import '../widgets/watchlist_section.dart';
 
-import '../services/local_db_service.dart';
 
 class PlannerScreen extends StatelessWidget {
   const PlannerScreen({super.key});
@@ -67,20 +65,6 @@ class _TopBar extends StatelessWidget {
         children: [
           Text('My Planner', style: AppStyles.value(size: 26)),
 
-          // TO REMVOE SOOONESTTT
-          const SizedBox(width: 16),
-          IconButton(
-            icon: const Icon(Icons.bug_report, color: Colors.redAccent),
-            onPressed: () async {
-              await LocalDbService().injectTestData();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Test Data Injected!')),
-                );
-              }
-            },
-          ),
-          // ======================================================================
 
           const Spacer(),
           MouseRegion(
@@ -222,10 +206,10 @@ class ScheduleFab extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
       onTap: () {
-        final movies = Hive.box<WatchlistItem>('watchlist').values.toList();
+        final planner = context.read<PlannerProvider>();
+        final movies = planner.watchlist;
         if (movies.isEmpty) {
-          final prefs = Hive.box<UserPreferences>('user_preferences').get('current_prefs');
-          if (prefs != null && prefs.notificationsEnabled) {
+          if (planner.preferences.notificationsEnabled) {
             UniversalBanner.show(
               context: context,
               title: 'Watchlist is Empty',

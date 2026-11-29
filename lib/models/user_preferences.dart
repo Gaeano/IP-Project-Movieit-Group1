@@ -1,10 +1,4 @@
-import 'package:hive/hive.dart';
-
-part 'user_preferences.g.dart';
-
-@HiveType(typeId: 1)
-class UserPreferences extends HiveObject {
-  @HiveField(0)
+class UserPreferences {
   bool notificationsEnabled;
 
   final int reminderLeadMinutes;
@@ -24,4 +18,11 @@ class UserPreferences extends HiveObject {
         region: json['region'] as String? ?? 'US',
         streamingPlatforms: List<String>.from(json['streaming_platforms'] ?? const []),
       );
+
+  Map<String, dynamic> toJson() => {
+    'notifications_enabled': notificationsEnabled,
+    'reminder_lead_minutes': reminderLeadMinutes,
+    'region': region,
+    'streaming_platforms': streamingPlatforms,
+  };
 }

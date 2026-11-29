@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import '../../services/local_db_service.dart';
+import 'package:provider/provider.dart';
+import '../../providers/planner_provider.dart';
 import '../../models/watchlist_item.dart';
-import '../../models/user_preferences.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
 import '../widgets/universal_banner.dart';
@@ -25,10 +24,9 @@ class WatchlistSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         
-        ValueListenableBuilder<Box<WatchlistItem>>(
-          valueListenable: LocalDbService().listenToWatchlist(),
-          builder: (context, box, _) {
-            final movies = box.values.toList()
+        Consumer<PlannerProvider>(
+          builder: (context, planner, _) {
+            final movies = planner.watchlist.toList()
               ..sort((a, b) => b.cachedAt.compareTo(a.cachedAt));
 
             if (movies.isEmpty) {
@@ -168,12 +166,10 @@ class _WatchlistCardState extends State<_WatchlistCard> {
                   child: GestureDetector(
                     onTap: () async {
                       final removedMovie = widget.movie;
-                      await LocalDbService().toggleWatchlist(removedMovie);
+                      await widget.bannerContext.read<PlannerProvider>().toggleWatchlist(removedMovie);
                       if (widget.bannerContext.mounted) {
-                        final prefsBox = Hive.box<UserPreferences>('user_preferences');
-                        final prefs = prefsBox.get('current_prefs') ?? UserPreferences();
-
-                        if (prefs != null && prefs.notificationsEnabled) {
+                        final prefs = widget.bannerContext.read<PlannerProvider>().preferences;
+                        if (prefs.notificationsEnabled) {
                           UniversalBanner.show(
                             context: widget.bannerContext,
                             title: 'Removed from Watchlist',

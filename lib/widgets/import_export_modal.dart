@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
-import '../services/local_db_service.dart';
+import '../services/supabase_db_service.dart';
 
 class ImportExportModal extends StatefulWidget {
   const ImportExportModal({super.key});
@@ -16,7 +16,7 @@ class _ImportExportModalState extends State<ImportExportModal> {
   Future<void> _handleExport() async {
     setState(() => _isLoading = true);
     try {
-      await LocalDbService().exportDatabase();
+      await SupabaseDbService().exportDatabase();
       if (mounted) Navigator.pop(context);
       // TODO: notif of export successful
     } catch (e) {
@@ -29,7 +29,7 @@ class _ImportExportModalState extends State<ImportExportModal> {
   Future<void> _handleImport() async {
     setState(() => _isLoading = true);
     try {
-      await LocalDbService().importDatabase();
+      await SupabaseDbService().importDatabase();
       if (mounted) Navigator.pop(context);
       // TODO: notif of import successful
     } catch (e) {

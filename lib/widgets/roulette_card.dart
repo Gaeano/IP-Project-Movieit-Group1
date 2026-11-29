@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
-import '../services/local_db_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 import '../models/watchlist_item.dart';
 import '../models/movie_details_model.dart';
 import '../widgets/schedule_movie_modal.dart';
@@ -30,8 +31,7 @@ class _RouletteCardState extends State<RouletteCard> {
   }
 
   void _spinRoulette() {
-    final box = LocalDbService().listenToWatchlist().value;
-    final items = box.values.toList();
+    final items = context.read<PlannerProvider>().watchlist;
 
     if (items.isEmpty) {
       // TODO: notif saying watchlist is empty.

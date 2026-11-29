@@ -21,7 +21,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   User? get user => _user;
-  bool get isAuthenticated => _user != null;
+  bool get isAuthenticated => _authService.currentSession != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get accessToken => _authService.accessToken;
@@ -37,7 +37,7 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         password: password,
       );
-      _user = response.user;
+      _user = response.session == null ? null : response.user;
       return response.session != null;
     } on AuthException catch (e) {
       _errorMessage = e.message;
@@ -63,7 +63,9 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         fullName: fullName,
       );
-      _user = response.user;
+      // A user record can exist before email confirmation, but without a
+      // session Supabase will reject all RLS-protected data operations.
+      _user = response.session == null ? null : response.user;
       if (response.session != null) {
         return SignUpResult.authenticated;
       }

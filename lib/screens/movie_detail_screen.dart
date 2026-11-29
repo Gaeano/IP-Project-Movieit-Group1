@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hive/hive.dart';
 import 'package:movieit/models/sources_model.dart';
-import 'package:movieit/models/user_preferences.dart';
+import 'package:provider/provider.dart';
+import 'package:movieit/providers/planner_provider.dart';
+import 'package:movieit/providers/auth_provider.dart';
 import 'package:movieit/widgets/similar_movies_section.dart';
 import 'package:movieit/widgets/universal_banner.dart';
 import 'package:movieit/widgets/where_to_watch_section.dart';
@@ -12,7 +13,6 @@ import '../widgets/cast_grid.dart';
 import '../services/api_client.dart';
 import '../models/movie_models.dart';
 
-import '../services/local_db_service.dart';
 import '../models/watchlist_item.dart';
 
 class MovieDetailScreen extends StatefulWidget {
@@ -29,7 +29,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   late Future<List<Sources>> _sourcesFuture;
   late Future<List<Movie>> _similarFuture;
 
-  final _dbService = LocalDbService();
   bool _isInWatchlist = false;
 
   @override
@@ -38,7 +37,9 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     _fetchData();
 
     final id = int.tryParse(widget.movieId) ?? 0;
-    _isInWatchlist = _dbService.isInWatchlist(id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _isInWatchlist = context.read<PlannerProvider>().isInWatchlist(id));
+    });
   }
 
   void _fetchData() {
@@ -48,6 +49,10 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   }
 
   Future<void> _toggleWatchlist(MovieDetails movie) async {
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      context.go('/auth');
+      return;
+    }
     final item = WatchlistItem(
       tmdbId: movie.id,
       title: movie.title,
@@ -57,17 +62,23 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       cachedAt: DateTime.now().toUtc(),
     );
 
-    await _dbService.toggleWatchlist(item);
+    final planner = context.read<PlannerProvider>();
+    try {
+      await planner.toggleWatchlist(item);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update watchlist: $error')),
+        );
+      }
+      return;
+    }
 
     setState(() {
-      _isInWatchlist = _dbService.isInWatchlist(movie.id);
+      _isInWatchlist = planner.isInWatchlist(movie.id);
     });
 
-    final prefsBox = Hive.box<UserPreferences>('user_preferences');
-    final prefs = prefsBox.get('current_prefs') ?? UserPreferences();
-
-
-    if (prefs != null && prefs.notificationsEnabled){
+    if (planner.preferences.notificationsEnabled){
     UniversalBanner.show(
           context: context,
           title: _isInWatchlist ? "Added to Watchlist" : "Removed from Watchlist",

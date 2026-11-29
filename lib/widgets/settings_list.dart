@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:movieit/models/user_preferences.dart';
+import 'package:provider/provider.dart';
+import 'package:movieit/providers/planner_provider.dart';
 import 'package:movieit/theme/app_colors.dart';
-import 'package:movieit/widgets/universal_banner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsList extends StatelessWidget {
@@ -10,16 +9,10 @@ class SettingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<UserPreferences>>(
-      valueListenable: Hive.box<UserPreferences>('user_preferences').listenable(),
-      builder: (context, box, _) {
-        
-        // Fetch current settings, or use your default values if none exist yet
-        final prefs = box.get('current_prefs') ?? UserPreferences(
-          notificationsEnabled: true,
-        );
+    final planner = context.watch<PlannerProvider>();
+    final prefs = planner.preferences;
 
-        return Column(
+    return Column(
           mainAxisAlignment: MainAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,15 +25,13 @@ class SettingsList extends StatelessWidget {
               inactiveThumbColor: AppColors.textMuted,
               onChanged: (val) {
                 prefs.notificationsEnabled = val;
-                box.put('current_prefs', prefs);
+                planner.savePreferences(prefs);
               },
             ),
             const SizedBox(height: 24),
             
             _buildReportBugButton(context),
           ],
-        );
-      },
     );
   }
 

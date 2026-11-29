@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 import 'package:intl/intl.dart';
 
 import 'surface_card.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
-import '../models/scheduled_event.dart';
-import '../services/local_db_service.dart';
 
 class RecentActivityCard extends StatelessWidget {
   const RecentActivityCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<ScheduledEvent>>(
-      valueListenable: LocalDbService().listenToEvents(),
-      builder: (context, box, _) {
-        final completedEvents = box.values.where((e) => e.isReviewed).toList();
+    return Consumer<PlannerProvider>(
+      builder: (context, planner, _) {
+        final completedEvents = planner.events.where((e) => e.isReviewed).toList();
         
         completedEvents.sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
         

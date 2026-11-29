@@ -1,29 +1,18 @@
-import 'package:hive/hive.dart';
 import 'planner_models.dart';
 
-part 'user_stats.g.dart';
-
-@HiveType(typeId: 2)
-class UserStats extends HiveObject {
-  @HiveField(0)
+class UserStats {
   int nightsPlanned;
 
-  @HiveField(1)
   int totalRuntimeMinutes;
 
-  @HiveField(2)
   double totalRatingSum; 
 
-  @HiveField(3)
   int totalMoviesRated;
 
-  @HiveField(4)
   Map<String, int> genreCounts; 
 
-  @HiveField(5)
   Map<String, int> platformCounts;
 
-  @HiveField(6)
   int streakPersonalBest;
 
   UserStats({
@@ -51,6 +40,13 @@ class UserStats extends HiveObject {
       }
     }
 
+    final genreCounts = <String, int>{};
+    for (final log in logs) {
+      for (final genre in log.genres) {
+        genreCounts[genre] = (genreCounts[genre] ?? 0) + 1;
+      }
+    }
+
     final totalRuntime = logs.fold<int>(
       0,
       (sum, log) => sum + (log.runtimeMinutes ?? 0),
@@ -67,6 +63,7 @@ class UserStats extends HiveObject {
       totalRatingSum: totalRatingSum,
       totalMoviesRated: reviews.length,
       platformCounts: platformCounts,
+      genreCounts: genreCounts,
       streakPersonalBest: _computeBestStreak(logs),
     );
   }

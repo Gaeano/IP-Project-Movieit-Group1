@@ -1,16 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:hive/hive.dart';
 import 'package:logger/logger.dart';
-import 'package:movieit/models/scheduled_event.dart';
-import 'package:movieit/models/user_preferences.dart';
 import 'package:movieit/widgets/universal_banner.dart';
+import 'package:movieit/providers/planner_provider.dart';
+import 'package:provider/provider.dart';
+import 'dart:collection';
 
 class NotificationEngine {
   static Timer? _timer;
   
   static Logger log = Logger();
+  static final Set<String> _notifiedEvents = HashSet<String>();
   static void start(BuildContext context){
     if (_timer != null && _timer!.isActive)return;
 
@@ -25,17 +26,17 @@ class NotificationEngine {
   }
 
   static void _checkForUpcomingMovies(BuildContext context){
-    final prefsBox = Hive.box<UserPreferences>('user_preferences');
-    final prefs = prefsBox.get('current_prefs') ?? UserPreferences();
+    final planner = context.read<PlannerProvider>();
+    final prefs = planner.preferences;
 
-    if (prefs != null && !prefs.notificationsEnabled) return;
+    if (!prefs.notificationsEnabled) return;
 
-    final eventsBox = Hive.box<ScheduledEvent>('scheduled_event');
     final now = DateTime.now();
 
-    for(var event in eventsBox.values){
+    for(var event in planner.events){
 
-      if (event.isNotified) continue;
+      if (event.isWatched) continue;
+      if (_notifiedEvents.contains(event.id)) continue;
 
       final reminderTime = event.scheduledDate.subtract(
         Duration(minutes: event.reminderOffsetMinutes),
@@ -51,9 +52,8 @@ class NotificationEngine {
           subTitle: "Get ready to watch ${event.movieTitle} on ${event.platform}.",
           imageUrl: event.posterUrl,
         );
+        _notifiedEvents.add(event.id);
 
-        event.isNotified = true;
-        event.save();
       }
     }
   }

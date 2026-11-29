@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:movieit/models/user_stats.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 
 import 'surface_card.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
-import '../models/scheduled_event.dart';
 import '../utils/stats_engine.dart';
 
 class PlatformsCard extends StatelessWidget {
@@ -13,13 +12,8 @@ class PlatformsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<UserStats>>(
-      valueListenable: Hive.box<UserStats>('user_stats').listenable(),
-      builder: (context, statsBox, _) {
-        final stats = statsBox.get('user_stats') ?? UserStats();
-        final eventsBox = Hive.box<ScheduledEvent>('scheduled_event');
-
-        final engine = StatsEngine(eventsBox, stats);
+    return Consumer<PlannerProvider>(builder: (context, planner, _) {
+        final engine = StatsEngine(planner.events, planner.stats);
         final topPlatforms = engine.getTopPlatformsWithPercentages();
 
         return SurfaceCard(
@@ -38,8 +32,7 @@ class PlatformsCard extends StatelessWidget {
                       )).toList(),
                     ),
         );
-      },
-    );
+      });
   }
 }
 

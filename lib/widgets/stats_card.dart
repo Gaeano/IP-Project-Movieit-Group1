@@ -1,25 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 
 import 'surface_card.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
-import '../models/scheduled_event.dart';
 import '../utils/stats_engine.dart';
-import '../models/user_stats.dart';
 
 class StatsCard extends StatelessWidget {
   const StatsCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<UserStats>>(
-      valueListenable: Hive.box<UserStats>('user_stats').listenable(),
-      builder: (context, statsBox, _) {
-        final stats = statsBox.get('user_stats') ?? UserStats();
-
-        final eventsBox = Hive.box<ScheduledEvent>('scheduled_event');
-        final engine = StatsEngine(eventsBox, stats);
+    return Consumer<PlannerProvider>(builder: (context, planner, _) {
+        final stats = planner.stats;
+        final engine = StatsEngine(planner.events, stats);
         
         final nightsPlanned = engine.getTotalNightsPlanned();
         final totalMins = engine.getTotalRuntimeMinutes();
@@ -62,8 +57,7 @@ class StatsCard extends StatelessWidget {
             ],
           ),
         );
-      },
-    );
+      });
   }
 }
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:movieit/models/scheduled_event.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../services/local_db_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 
 import '../../widgets/surface_card.dart';
 
@@ -31,12 +31,11 @@ class _CalendarCardState extends State<CalendarCard> {
   
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<ScheduledEvent>>(
-      valueListenable: LocalDbService().listenToEvents(),
-      builder: (context, box, _) {
+    return Consumer<PlannerProvider>(
+      builder: (context, planner, _) {
         
         final eventMap = <DateTime, List<ScheduledEvent>>{};
-        for (final e in box.values) {
+        for (final e in planner.events) {
           final date = _norm(e.scheduledDate);
           eventMap.putIfAbsent(date, () => []).add(e);
         }

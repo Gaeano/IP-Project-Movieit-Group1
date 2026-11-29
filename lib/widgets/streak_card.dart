@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:movieit/models/user_stats.dart';
+import 'package:provider/provider.dart';
+import '../providers/planner_provider.dart';
 import 'package:movieit/theme/app_colors.dart';
 import 'package:movieit/theme/app_styles.dart';
 import '../models/scheduled_event.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../utils/stats_engine.dart';
 
 class StreakCard extends StatelessWidget {
@@ -11,13 +11,8 @@ class StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Box<UserStats>>(
-      valueListenable: Hive.box<UserStats>('user_stats').listenable(),
-      builder: (context, statsBox, _) {
-        final stats = statsBox.get('user_stats') ?? UserStats();
-        final eventsBox = Hive.box<ScheduledEvent>('scheduled_event');
-
-        final engine = StatsEngine(eventsBox, stats);
+    return Consumer<PlannerProvider>(builder: (context, planner, _) {
+        final engine = StatsEngine(planner.events, planner.stats);
         final streak = engine.getWeeklyStreak();
 
         Color themeColor;
@@ -73,11 +68,10 @@ class StreakCard extends StatelessWidget {
               Expanded(
                 child: Text(titleText, style: AppStyles.heading(size: 14)),
               ),
-              Text('Personal best: ${stats.streakPersonalBest}', style: AppStyles.body(size: 11)),
+              Text('Personal best: ${planner.stats.streakPersonalBest}', style: AppStyles.body(size: 11)),
             ],
           ),
         );
-      },
-    );
+      });
   }
 }
