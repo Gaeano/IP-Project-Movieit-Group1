@@ -21,11 +21,18 @@ class CustomFooter extends StatelessWidget {
   ];
 
   void _scrollToTop(BuildContext context) {
-    final controller = scrollController ??
-        PrimaryScrollController.maybeOf(context) ??
-        Scrollable.maybeOf(context)?.widget.controller;
-    if (controller != null && controller.hasClients) {
-      controller.animateTo(
+    if (scrollController != null && scrollController!.hasClients) {
+      scrollController!.animateTo(
+        0,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
+
+    final scrollable = Scrollable.maybeOf(context);
+    if (scrollable != null) {
+      scrollable.position.animateTo(
         0,
         duration: const Duration(milliseconds: 550),
         curve: Curves.easeOutCubic,
