@@ -37,8 +37,14 @@ class SupabaseDbService {
   Future<void> addReview(MovieReview review) async {
     await client.from('reviews').insert({'user_id': userId, 'tmdb_id': review.tmdbId, 'watch_log_id': review.watchLogId, 'rating': review.rating, 'body': review.body});
   }
-  Future<void> scheduleEvent(ScheduledEvent event) async {
-    await client.from('scheduled_movie_nights').insert({'user_id': userId, 'tmdb_id': int.tryParse(event.movieId) ?? 0, 'title': event.movieTitle, 'poster_path': event.posterUrl, 'runtime_minutes': event.runtime, 'starts_at': event.scheduledDate.toIso8601String(), 'platform': event.platform, 'notes': event.note, 'status': event.isWatched ? 'watched' : 'planned'});
+  Future<String> scheduleEvent(ScheduledEvent event) async {
+    final startsAtUtc = event.scheduledDate.toUtc();
+    final endsAtUtc = event.runtime > 0
+        ? startsAtUtc.add(Duration(minutes: event.runtime))
+        : null;
+
+    final row = await client.from('scheduled_movie_nights').insert({'user_id': userId, 'tmdb_id': int.tryParse(event.movieId) ?? 0, 'title': event.movieTitle, 'poster_path': event.posterUrl, 'runtime_minutes': event.runtime, 'starts_at': startsAtUtc.toIso8601String(), 'ends_at': endsAtUtc?.toIso8601String(), 'platform': event.platform, 'notes': event.note, 'status': event.isWatched ? 'watched' : 'planned'}).select('id').single();
+    return row['id'].toString();
   }
   Future<void> updateEventReview(ScheduledEvent event, double rating, String note) async {
     await client.rpc('review_scheduled_movie_night', params: {

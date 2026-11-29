@@ -67,6 +67,46 @@ class _TopBar extends StatelessWidget {
 
 
           const Spacer(),
+          Consumer<PlannerProvider>(builder: (context, planner, _) {
+            final compact = MediaQuery.sizeOf(context).width < 560;
+            final label = planner.calendarReauthRequired
+                ? 'Reconnect Google Calendar'
+                : planner.isCalendarConnected
+                    ? 'Calendar Connected'
+                    : 'Connect Google Calendar';
+            return Tooltip(
+              message: label,
+              child: OutlinedButton.icon(
+                onPressed: planner.calendarBusy
+                    ? null
+                    : () async {
+                        try {
+                          if (planner.isCalendarConnected) {
+                            await planner.disconnectGoogleCalendar();
+                          } else {
+                            await planner.connectGoogleCalendar();
+                          }
+                        } catch (error) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(error.toString())),
+                          );
+                        }
+                      },
+                icon: planner.calendarBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(planner.isCalendarConnected
+                        ? Icons.check_circle_outline
+                        : Icons.calendar_month_outlined),
+                label: compact ? const SizedBox.shrink() : Text(label),
+              ),
+            );
+          }),
+          const SizedBox(width: 12),
           MouseRegion(
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
