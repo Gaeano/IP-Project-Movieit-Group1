@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:movieit/widgets/forgot_password_modal.dart';
 import 'package:provider/provider.dart';
 import 'package:movieit/providers/auth_provider.dart';
 
@@ -37,6 +38,15 @@ class _LoginFormState extends State<LoginForm> {
     if (success && mounted) {
       context.go('/planner');
     }
+  }
+
+  Future<void> _openForgotPasswordModal() async {
+    await showDialog(
+      context: context,
+      builder: (_) => ForgotPasswordModal(
+        initialEmail: _emailController.text.trim(),
+      ),
+    );
   }
 
   InputDecoration _inputDecoration(String label, {Widget? suffixIcon}) {
@@ -131,6 +141,18 @@ class _LoginFormState extends State<LoginForm> {
                   return null;
                 },
               ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: auth.isLoading ? null : _openForgotPasswordModal,
+                  child: const Text(
+                    'Forgot Password?',
+                    style: TextStyle(color: Color(0xFFA970FF)),
+                  ),
+                ),
+              ),
+
               if (auth.errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(

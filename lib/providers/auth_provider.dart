@@ -7,21 +7,30 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
   late final StreamSubscription<AuthState> _authSubscription;
 
-  User? _user;
+  Session? _session;
   bool _isLoading = false;
+  bool _isPasswordRecovery = false;
   String? _errorMessage;
 
-  AuthProvider({AuthService? authService})
+  AuthProvider({AuthService? authService, bool initialPasswordRecovery = false,})
       : _authService = authService ?? AuthService() {
-    _user = _authService.currentUser;
+      _session = _authService.currentSession;
+      _isPasswordRecovery = initialPasswordRecovery;
     _authSubscription = _authService.onAuthStateChange.listen((data) {
-      _user = data.session?.user;
+      _session = data.session;
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        _isPasswordRecovery = true;
+      } else if (data.event == AuthChangeEvent.signedOut) {
+        _isPasswordRecovery = false;
+      }
       notifyListeners();
     });
   }
 
-  User? get user => _user;
-  bool get isAuthenticated => _authService.currentSession != null;
+  Session? get session => _session;
+  User? get user => _session?.user;
+  bool get isAuthenticated => _session != null;
+  bool get isPasswordRecovery => _isPasswordRecovery;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get accessToken => _authService.accessToken;
@@ -37,7 +46,7 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         password: password,
       );
-      _user = response.session == null ? null : response.user;
+      _session = response.session;
       return response.session != null;
     } on AuthException catch (e) {
       _errorMessage = e.message;
@@ -65,10 +74,15 @@ class AuthProvider extends ChangeNotifier {
       );
       // A user record can exist before email confirmation, but without a
       // session Supabase will reject all RLS-protected data operations.
-      _user = response.session == null ? null : response.user;
+      _session = response.session;
       if (response.session != null) {
         return SignUpResult.authenticated;
       }
+      if (response.user?.identities?.isEmpty ?? false){
+        _errorMessage = 'An account with this email already exists. Please log in instead.';
+        return SignUpResult.failed;
+      }
+
       return SignUpResult.needsEmailConfirmation;
     } on AuthException catch (e) {
       _errorMessage = e.message;
@@ -100,9 +114,50 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     try {
       await _authService.signOut();
-      _user = null;
+      _session = null;
+      _isPasswordRecovery = false;
     } on AuthException catch (e) {
       _errorMessage = e.message;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<String?> resendConfirmationEmail(String email) async {
+    try{
+      await _authService.resendConfirmationEmail(email);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Failed to resend confirmation email. Please try again.';
+    }
+  }
+
+  Future<String?> sendPasswordResetEmail(String email) async {
+    try {
+      await _authService.resetPassword(email);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Failed to send reset link. Please try again.';
+    }
+  }
+
+  Future<bool> updatePassword(String newPassword) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      await _authService.updatePassword(newPassword);
+      _isPasswordRecovery = false;
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Failed to update password. Please try again.';
+      return false;
     } finally {
       _setLoading(false);
     }
