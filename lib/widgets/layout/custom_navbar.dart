@@ -56,93 +56,87 @@ class CustomNavBar extends StatelessWidget implements PreferredSizeWidget {
 
             Align(
               alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  InkWell(// start line of the signup button
-                    onTap: auth.isLoading ? 
-                    null : () async {
-                      if(isLoggedIn){
-                        await context.read<AuthProvider>().signOut();
-                        if (context.mounted){
-                          context.go('/');
-                        } 
-                      } else {
-                          context.go('/auth');
-                        }
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFAC66FF).withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.2),
-                          width: 1,
+              child: isLoggedIn
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HoverActionIcon(
+                          icon: Icons.notifications_none_rounded,
+                          onTap: () {
+                            showGeneralDialog(
+                              context: context,
+                              barrierColor: Colors.transparent,
+                              barrierDismissible: true,
+                              barrierLabel: "Dismiss Notifications",
+                              transitionDuration:
+                                  const Duration(milliseconds: 200),
+                              pageBuilder:
+                                  (context, animation, secondaryAnimation) {
+                                return const Align(
+                                  alignment: Alignment.topRight,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(top: 70, right: 24),
+                                    child: NotificationWidget(),
+                                  ),
+                                );
+                              },
+                            );
+                          },
                         ),
-                      ),
-                      child: Text(
-                        isLoggedIn ? 
-                        'Sign out' :'Sign up',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                        const SizedBox(width: 10),
+                        _UserAvatarButton(
+                          avatarUrl: auth.avatarUrl,
+                          initials: auth.initials,
+                          onTap: () {
+                            showGeneralDialog(
+                              context: context,
+                              barrierColor: Colors.transparent,
+                              barrierDismissible: true,
+                              barrierLabel: "Dismiss Profile Menu",
+                              transitionDuration:
+                                  const Duration(milliseconds: 200),
+                              pageBuilder:
+                                  (context, animation, secondaryAnimation) {
+                                return const Align(
+                                  alignment: Alignment.topRight,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(top: 70, right: 24),
+                                    child: SettingsWidget(),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    )
+                  : InkWell(
+                      onTap: () => context.go('/auth'),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFAC66FF).withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Text(
+                          'Sign in',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10), //this is temporary sign up button
-                  HoverActionIcon(
-                    icon: Icons.notifications_none_rounded,
-                    onTap: () {
-                      showGeneralDialog(
-                        context: context,
-                        barrierColor: Colors.transparent,
-                        barrierDismissible: true, 
-                        barrierLabel: "Dismiss Notifications",
-                        transitionDuration: const Duration(milliseconds: 200),
-                        pageBuilder: (context, animation, secondaryAnimation) {
-                          return Align(
-                            alignment: Alignment.topRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 70, right: 24), 
-                              // 2. Call the new widget name here
-                              child: const NotificationWidget(),
-                        ),
-                      );
-                    },
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 6,),
-                  
-                  HoverActionIcon(
-                    icon: Icons.settings_rounded,
-                    onTap: () {
-                      showGeneralDialog(
-                        context: context,
-                        barrierColor: Colors.transparent,
-                        barrierDismissible: true, 
-                        barrierLabel: "Dismiss Settiings",
-                        transitionDuration: const Duration(milliseconds: 200),
-                        pageBuilder: (context, animation, secondaryAnimation) {
-                          return Align(
-                            alignment: Alignment.topRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 70, right: 24), 
-                              // 2. Call the new widget name here
-                              child: const SettingsWidget(),
-                        ),
-                      );
-                    },
-                      );
-                    },
-                  ),
-                ],
-              ),
-            )
+            ),
           ],
         ),
       ),
@@ -244,6 +238,76 @@ class _GlassNavItemState extends State<_GlassNavItem> {
                 size: 24,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserAvatarButton extends StatefulWidget {
+  final String? avatarUrl;
+  final String initials;
+  final VoidCallback onTap;
+
+  const _UserAvatarButton({
+    required this.avatarUrl,
+    required this.initials,
+    required this.onTap,
+  });
+
+  @override
+  State<_UserAvatarButton> createState() => _UserAvatarButtonState();
+}
+
+class _UserAvatarButtonState extends State<_UserAvatarButton> {
+  bool _isHovered = false;
+
+  Widget _buildInitials() {
+    return Container(
+      color: const Color(0xFFAC66FF).withValues(alpha: 0.28),
+      alignment: Alignment.center,
+      child: Text(
+        widget.initials,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 38,
+          height: 38,
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: _isHovered
+                  ? const Color(0xFFAC66FF)
+                  : Colors.white.withValues(alpha: 0.25),
+              width: 1.5,
+            ),
+          ),
+          child: ClipOval(
+            child: widget.avatarUrl != null
+                ? Image.network(
+                    widget.avatarUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _buildInitials(),
+                  )
+                : _buildInitials(),
           ),
         ),
       ),

@@ -163,6 +163,33 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  String? get avatarUrl {
+    final meta = user?.userMetadata;
+    final url = (meta?['avatar_url'] ?? meta?['picture']) as String?;
+    return (url != null && url.isNotEmpty) ? url : null;
+  }
+
+  String get displayName {
+    final meta = user?.userMetadata;
+    final name = (meta?['full_name'] ?? meta?['name']) as String?;
+    if (name != null && name.trim().isNotEmpty) return name.trim();
+    final email = user?.email ?? '';
+    return email.contains('@') ? email.split('@').first : 'MovieIT User';
+  }
+
+  String get userEmail => user?.email ?? '';
+
+  String get initials {
+    final parts = displayName
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.length >= 2) {
+      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    }
+    return displayName.isNotEmpty ? displayName[0].toUpperCase() : '?';
+  }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();
