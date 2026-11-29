@@ -43,33 +43,37 @@ class _LoginFormState extends State<LoginForm> {
   Future<void> _openForgotPasswordModal() async {
     await showDialog(
       context: context,
-      builder: (_) => ForgotPasswordModal(
-        initialEmail: _emailController.text.trim(),
-      ),
+      builder: (_) =>
+          ForgotPasswordModal(initialEmail: _emailController.text.trim()),
     );
   }
 
-  InputDecoration _inputDecoration(String label, {Widget? suffixIcon}) {
+  InputDecoration _inputDecoration(
+    String label,
+    IconData prefixIcon, {
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: Colors.white70),
       filled: true,
-      fillColor: const Color(0x14FFFFFF),
+      fillColor: const Color(0xFF13131A),
+      prefixIcon: Icon(prefixIcon, size: 18, color: Colors.white54),
       suffixIcon: suffixIcon,
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0x33FFFFFF)),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.white12),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFA970FF), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
     );
@@ -86,7 +90,19 @@ class _LoginFormState extends State<LoginForm> {
         decoration: BoxDecoration(
           color: const Color(0x1AFFFFFF),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0x2EFFFFFF)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x55000000),
+              blurRadius: 32,
+              offset: Offset(0, 16),
+            ),
+            BoxShadow(
+              color: Color(0x1FA970FF),
+              blurRadius: 36,
+              spreadRadius: -8,
+            ),
+          ],
         ),
         child: Form(
           key: _formKey,
@@ -111,8 +127,9 @@ class _LoginFormState extends State<LoginForm> {
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 style: const TextStyle(color: Colors.white),
-                decoration: _inputDecoration('Email'),
+                decoration: _inputDecoration('Email', Icons.mail_outline),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Enter your email';
                   if (!v.contains('@')) return 'Enter a valid email';
@@ -123,12 +140,17 @@ class _LoginFormState extends State<LoginForm> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => auth.isLoading ? null : _submit(),
                 style: const TextStyle(color: Colors.white),
                 decoration: _inputDecoration(
                   'Password',
+                  Icons.lock_outline,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      _obscurePassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
                       color: Colors.white60,
                     ),
                     onPressed: () {
@@ -168,7 +190,7 @@ class _LoginFormState extends State<LoginForm> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: auth.isLoading
@@ -183,6 +205,17 @@ class _LoginFormState extends State<LoginForm> {
                     : const Text('Log In'),
               ),
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: Colors.white24)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('or', style: TextStyle(color: Colors.white38)),
+                  ),
+                  const Expanded(child: Divider(color: Colors.white24)),
+                ],
+              ),
+              const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: auth.isLoading ? null : auth.signInWithGoogle,
                 style: OutlinedButton.styleFrom(
@@ -190,17 +223,47 @@ class _LoginFormState extends State<LoginForm> {
                   side: const BorderSide(color: Color(0x4DFFFFFF)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('Continue with Google'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/icons/google_logo.png',
+                      width: 18,
+                      height: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    const Flexible(
+                      child: Text(
+                        'Continue with Google',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               TextButton(
                 onPressed: auth.isLoading ? null : widget.onToggle,
-                child: const Text(
-                  "Don't have an account? Sign Up",
-                  style: TextStyle(color: Color(0xFFA970FF)),
+                child: const Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: "Don't have an account? ",
+                        style: TextStyle(color: Colors.white60),
+                      ),
+                      TextSpan(
+                        text: 'Sign Up',
+                        style: TextStyle(
+                          color: Color(0xFFA970FF),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

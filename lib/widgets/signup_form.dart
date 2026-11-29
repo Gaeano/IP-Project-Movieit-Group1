@@ -20,6 +20,7 @@ class _SignupFormState extends State<SignupForm> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
@@ -58,27 +59,32 @@ class _SignupFormState extends State<SignupForm> {
     }
   }
 
-  InputDecoration _inputDecoration(String label, {Widget? suffixIcon}) {
+  InputDecoration _inputDecoration(
+    String label,
+    IconData prefixIcon, {
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: Colors.white70),
       filled: true,
-      fillColor: const Color(0x14FFFFFF),
+      fillColor: const Color(0xFF13131A),
+      prefixIcon: Icon(prefixIcon, size: 18, color: Colors.white54),
       suffixIcon: suffixIcon,
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0x33FFFFFF)),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.white12),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFA970FF), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
     );
@@ -95,7 +101,19 @@ class _SignupFormState extends State<SignupForm> {
         decoration: BoxDecoration(
           color: const Color(0x1AFFFFFF),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0x2EFFFFFF)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x55000000),
+              blurRadius: 32,
+              offset: Offset(0, 16),
+            ),
+            BoxShadow(
+              color: Color(0x1FA970FF),
+              blurRadius: 36,
+              spreadRadius: -8,
+            ),
+          ],
         ),
         child: Form(
           key: _formKey,
@@ -120,8 +138,12 @@ class _SignupFormState extends State<SignupForm> {
               TextFormField(
                 controller: _displayNameController,
                 textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
                 style: const TextStyle(color: Colors.white),
-                decoration: _inputDecoration('Display Name'),
+                decoration: _inputDecoration(
+                  'Display Name',
+                  Icons.person_outline,
+                ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) {
                     return 'Enter a display name';
@@ -136,8 +158,9 @@ class _SignupFormState extends State<SignupForm> {
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 style: const TextStyle(color: Colors.white),
-                decoration: _inputDecoration('Email'),
+                decoration: _inputDecoration('Email', Icons.mail_outline),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Enter your email';
                   if (!v.contains('@')) return 'Enter a valid email';
@@ -148,12 +171,16 @@ class _SignupFormState extends State<SignupForm> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
+                textInputAction: TextInputAction.next,
                 style: const TextStyle(color: Colors.white),
                 decoration: _inputDecoration(
                   'Password',
+                  Icons.lock_outline,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      _obscurePassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
                       color: Colors.white60,
                     ),
                     onPressed: () {
@@ -171,9 +198,25 @@ class _SignupFormState extends State<SignupForm> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirmPasswordController,
-                obscureText: _obscurePassword,
+                obscureText: _obscureConfirmPassword,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => auth.isLoading ? null : _submit(),
                 style: const TextStyle(color: Colors.white),
-                decoration: _inputDecoration('Confirm Password'),
+                decoration: _inputDecoration(
+                  'Confirm Password',
+                  Icons.lock_outline,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
+                      color: Colors.white60,
+                    ),
+                    onPressed: () => setState(
+                      () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                    ),
+                  ),
+                ),
                 validator: (v) {
                   if (v != _passwordController.text) {
                     return 'Passwords do not match';
@@ -196,7 +239,7 @@ class _SignupFormState extends State<SignupForm> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: auth.isLoading
@@ -211,6 +254,17 @@ class _SignupFormState extends State<SignupForm> {
                     : const Text('Sign Up'),
               ),
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: Colors.white24)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('or', style: TextStyle(color: Colors.white38)),
+                  ),
+                  const Expanded(child: Divider(color: Colors.white24)),
+                ],
+              ),
+              const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: auth.isLoading ? null : auth.signInWithGoogle,
                 style: OutlinedButton.styleFrom(
@@ -218,17 +272,47 @@ class _SignupFormState extends State<SignupForm> {
                   side: const BorderSide(color: Color(0x4DFFFFFF)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('Continue with Google'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/icons/google_logo.png',
+                      width: 18,
+                      height: 18,
+                    ),
+                    SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'Continue with Google',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               TextButton(
                 onPressed: auth.isLoading ? null : widget.onToggle,
-                child: const Text(
-                  'Already have an account? Log In',
-                  style: TextStyle(color: Color(0xFFA970FF)),
+                child: const Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Already have an account? ',
+                        style: TextStyle(color: Colors.white60),
+                      ),
+                      TextSpan(
+                        text: 'Log In',
+                        style: TextStyle(
+                          color: Color(0xFFA970FF),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

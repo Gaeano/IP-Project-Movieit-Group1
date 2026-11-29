@@ -34,11 +34,7 @@ class _AuthenticationScreenState extends State<AuthenticationScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF2E0A52),
-              Colors.black,
-              Color(0xFF032D6C),
-            ],
+            colors: [Color(0xFF2E0A52), Colors.black, Color(0xFF032D6C)],
           ),
         ),
         child: Stack(
@@ -46,19 +42,24 @@ class _AuthenticationScreenState extends State<AuthenticationScreen> {
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 96, 20, 32),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: _showLoginForm
-                      ? LoginForm(
-                          key: const ValueKey('login'),
-                          onToggle: _toggleForm,
-                        )
-                      : SignupForm(
-                          key: const ValueKey('signup'),
-                          onToggle: _toggleForm,
-                        ),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: _showLoginForm
+                        ? LoginForm(
+                            key: const ValueKey('login'),
+                            onToggle: _toggleForm,
+                          )
+                        : SignupForm(
+                            key: const ValueKey('signup'),
+                            onToggle: _toggleForm,
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -88,6 +89,27 @@ class _AuthenticationScreenState extends State<AuthenticationScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 38,
+              right: 24,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: TextButton(
+                  onPressed: () => context.go('/'),
+                  style: ButtonStyle(
+                    foregroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.hovered)
+                          ? Colors.white
+                          : Colors.white70,
+                    ),
+                    overlayColor: WidgetStatePropertyAll(
+                      Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: const Text('\u2190 Back to Home'),
                 ),
               ),
             ),
