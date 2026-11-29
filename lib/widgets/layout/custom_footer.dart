@@ -17,7 +17,7 @@ class CustomFooter extends StatelessWidget {
     (name: 'Gaea', handle: '@Gaeano', url: 'https://github.com/Gaeano'),
     (name: 'Althea', handle: '@xysonie', url: 'https://github.com/xysonie'),
     (name: 'Cisco', handle: '@cisco', url: 'https://github.com/TheSchneide'),
-    (name: 'Miguel', handle: '@miguel', url: 'https://github.com/miguel'),
+    (name: 'Miguel', handle: '@miguel', url: 'https://github.com/M-Estavillo'),
   ];
 
   void _scrollToTop(BuildContext context) {
