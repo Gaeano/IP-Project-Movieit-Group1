@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:movieit/models/scheduled_event.dart';
@@ -8,6 +10,7 @@ import 'package:movieit/models/user_stats.dart';
 import 'package:movieit/models/watchlist_item.dart';
 
 import 'package:movieit/providers/movie_provider.dart';
+import 'package:movieit/screens/reset_password_screen.dart';
 import 'package:movieit/theme/movieit_theme.dart';
 import 'package:movieit/screens/home_screen.dart';
 import 'package:movieit/screens/search_screen.dart';
@@ -24,6 +27,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 late final GoRouter _router;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  usePathUrlStrategy();
+
+  final isRecoveryRedirect = kIsWeb && 
+      ((Uri.base.path.startsWith('/reset-password') 
+      && Uri.base.queryParameters.containsKey('code') 
+      || Uri.base.fragment.contains('type=recovery')));
 
   await dotenv.load(fileName: "app.env");
   await Supabase.initialize(
@@ -31,7 +40,9 @@ void main() async {
     publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  final authProvider = AuthProvider();
+  final authProvider = AuthProvider(
+    initialPasswordRecovery: isRecoveryRedirect,
+  );
   _router = createRouter(authProvider);
   
   await Hive.initFlutter();
@@ -66,7 +77,15 @@ GoRouter createRouter(AuthProvider authProvider) {
     refreshListenable: authProvider,
     redirect: (context, state) {
       final loggedIn = authProvider.isAuthenticated;
+      final isRecover = authProvider.isPasswordRecovery;
       final path = state.matchedLocation;
+
+      if (isRecover) {
+        return path == '/reset-password' ? null : '/reset-password';
+      }
+      if (!isRecover && path == '/reset-password') {
+        return loggedIn ? '/planner' : authRoute;
+      }
 
       if (!loggedIn && protectedRoutes.any((r) => path.startsWith(r))) {
         return authRoute;
@@ -119,6 +138,10 @@ GoRouter createRouter(AuthProvider authProvider) {
       GoRoute(
         path: authRoute,
         builder: (context, state) => const AuthenticationScreen(),
+      ),
+      GoRoute(
+            path: '/reset-password',
+            builder: (context, state) => const ResetPasswordScreen(),
       ),
     ],
   );

@@ -9,13 +9,20 @@ class AuthProvider extends ChangeNotifier {
 
   Session? _session;
   bool _isLoading = false;
+  bool _isPasswordRecovery = false;
   String? _errorMessage;
 
-  AuthProvider({AuthService? authService})
+  AuthProvider({AuthService? authService, bool initialPasswordRecovery = false,})
       : _authService = authService ?? AuthService() {
       _session = _authService.currentSession;
+      _isPasswordRecovery = initialPasswordRecovery;
     _authSubscription = _authService.onAuthStateChange.listen((data) {
       _session = data.session;
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        _isPasswordRecovery = true;
+      } else if (data.event == AuthChangeEvent.signedOut) {
+        _isPasswordRecovery = false;
+      }
       notifyListeners();
     });
   }
@@ -23,6 +30,7 @@ class AuthProvider extends ChangeNotifier {
   Session? get session => _session;
   User? get user => _session?.user;
   bool get isAuthenticated => _session != null;
+  bool get isPasswordRecovery => _isPasswordRecovery;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get accessToken => _authService.accessToken;
@@ -72,7 +80,7 @@ class AuthProvider extends ChangeNotifier {
         _errorMessage = 'An account with this email already exists. Please log in instead.';
         return SignUpResult.failed;
       }
-      
+
       return SignUpResult.needsEmailConfirmation;
     } on AuthException catch (e) {
       _errorMessage = e.message;
@@ -105,6 +113,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _authService.signOut();
       _session = null;
+      _isPasswordRecovery = false;
     } on AuthException catch (e) {
       _errorMessage = e.message;
     } finally {
@@ -120,6 +129,35 @@ class AuthProvider extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Failed to resend confirmation email. Please try again.';
+    }
+  }
+
+  Future<String?> sendPasswordResetEmail(String email) async {
+    try {
+      await _authService.resetPassword(email);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Failed to send reset link. Please try again.';
+    }
+  }
+
+  Future<bool> updatePassword(String newPassword) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      await _authService.updatePassword(newPassword);
+      _isPasswordRecovery = false;
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Failed to update password. Please try again.';
+      return false;
+    } finally {
+      _setLoading(false);
     }
   }
 
