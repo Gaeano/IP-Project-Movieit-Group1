@@ -12,6 +12,7 @@ import 'package:movieit/screens/search_screen.dart';
 import 'package:movieit/screens/planner_screen.dart';
 import 'package:movieit/screens/movie_detail_screen.dart';
 import 'package:movieit/screens/authentication_screen.dart';
+import 'screens/privacy_policy_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:movieit/utils/main_app_shell.dart';
 import 'package:provider/provider.dart';
@@ -126,6 +127,10 @@ GoRouter createRouter(AuthProvider authProvider) {
       GoRoute(
             path: '/reset-password',
             builder: (context, state) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/privacy',
+        builder: (context, state) => const PrivacyPolicyScreen(),
       ),
     ],
   );
