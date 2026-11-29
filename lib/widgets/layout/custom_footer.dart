@@ -10,7 +10,8 @@ class CustomFooter extends StatelessWidget {
 
   const CustomFooter({super.key, this.scrollController});
 
-  static const String _repoUrl = 'https://github.com/Gaeano/IP-Project-Movieit-Group1';
+  static const String _repoUrl =
+      'https://github.com/Gaeano/IP-Project-Movieit-Group1';
 
   static const List<({String name, String handle, String url})> _devs = [
     (name: 'Jules', handle: '@ladajules', url: 'https://github.com/ladajules'),
@@ -163,9 +164,10 @@ class _EditorialTopSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final navColumn = _FooterColumn(
       label: 'NAVIGATE',
-      children: [
+      children: const [
         _RouteLink(label: 'Home', route: '/'),
         _RouteLink(label: 'My Planner', route: '/planner'),
+        _RouteLink(label: 'Privacy Policy', route: '/privacy'),
       ],
     );
 
