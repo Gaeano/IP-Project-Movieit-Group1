@@ -21,7 +21,9 @@ class CustomFooter extends StatelessWidget {
   ];
 
   void _scrollToTop(BuildContext context) {
-    final controller = scrollController ?? PrimaryScrollController.maybeOf(context);
+    final controller = scrollController ??
+        PrimaryScrollController.maybeOf(context) ??
+        Scrollable.maybeOf(context)?.widget.controller;
     if (controller != null && controller.hasClients) {
       controller.animateTo(
         0,
@@ -180,7 +182,7 @@ class _EditorialTopSection extends StatelessWidget {
         _ExternalTextLink(label: 'GitHub Repository', url: repoUrl),
         const SizedBox(height: 6),
         Text(
-          'Flutter • Node.js • Supabase',
+          'SEE PROJECT DOCUMENTATION',
           style: GoogleFonts.spaceMono(
             color: Colors.white38,
             fontSize: 11,

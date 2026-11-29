@@ -783,80 +783,101 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                  const SizedBox(height: 16),
-                  MovieItSearchBar(onChanged: _onSearch),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildFilterOptions(),
-                  ),
-                  const SizedBox(height: 16),
-                  Consumer<MovieProvider>(
-                    builder: (context, movieProvider, child) {
-                      if (movieProvider.isLoading) {
-                        return Center(
-                          child: CircularProgressIndicator(
-                            color: theme.accent,
-                          ),
-                        );
-                      }
-              
-                      if (movieProvider.errorMessage.isNotEmpty) {
-                        return Center(
-                          child: Text(
-                            movieProvider.errorMessage,
-                            style: TextStyle(
-                              color: colorScheme.error,
-                              fontSize: 18,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            MovieItSearchBar(onChanged: _onSearch),
+                            const SizedBox(height: 16),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: _buildFilterOptions(),
                             ),
-                          ),
-                        );
-                      }
-              
-                      final movieListToDisplay = (_query.isEmpty && !_isFilterActive)
-                          ? movieProvider.discoverMoviesList
-                          : movieProvider.searchMoviesList;
-              
-                      if (movieListToDisplay.isEmpty &&
-                          (_query.isNotEmpty || _isFilterActive)) {
-                        return Center(
-                          child: Column(
-                            children: [
-                              Lottie.asset(
-                                'assets/animations/Search.json',
-                                width: 250,
-                                height: 250,
-                              ),
-                              const Text(
-                                'No movies found.',
-                                style: TextStyle(fontSize: 18),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-              
-                      return SearchResultGrid(movies: movieListToDisplay);
-                    },
+                            const SizedBox(height: 16),
+                            Consumer<MovieProvider>(
+                              builder: (context, movieProvider, child) {
+                                if (movieProvider.isLoading) {
+                                  return SizedBox(
+                                    height: 280,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        color: theme.accent,
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                if (movieProvider.errorMessage.isNotEmpty) {
+                                  return SizedBox(
+                                    height: 280,
+                                    child: Center(
+                                      child: Text(
+                                        movieProvider.errorMessage,
+                                        style: TextStyle(
+                                          color: colorScheme.error,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                final movieListToDisplay =
+                                    (_query.isEmpty && !_isFilterActive)
+                                        ? movieProvider.discoverMoviesList
+                                        : movieProvider.searchMoviesList;
+
+                                if (movieListToDisplay.isEmpty &&
+                                    (_query.isNotEmpty || _isFilterActive)) {
+                                  return Center(
+                                    child: Column(
+                                      children: [
+                                        Lottie.asset(
+                                          'assets/animations/Search.json',
+                                          width: 250,
+                                          height: 250,
+                                        ),
+                                        const Text(
+                                          'No movies found.',
+                                          style: TextStyle(fontSize: 18),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+
+                                return SearchResultGrid(
+                                  movies: movieListToDisplay,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 60),
+                          ],
+                        ),
+                      ),
+                      const CustomFooter(),
+                    ],
                   ),
-                  const SizedBox(height: 60),
-                ],
-              ),
-            ),
-                const CustomFooter(),
-              ],
+                ),
+              );
+            },
           ),
         ),
       ),
-    ),
     );
   }
 }
