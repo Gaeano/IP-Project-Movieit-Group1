@@ -23,7 +23,7 @@ class PlannerProvider extends ChangeNotifier {
     final log = matchedLogs.isEmpty ? null : matchedLogs.first;
     final matchedReviews = reviews.where((r) => r.tmdbId == n.tmdbId && (r.watchLogId == null || r.watchLogId == log?.id)).toList();
     final review = matchedReviews.isEmpty ? null : matchedReviews.first;
-    return ScheduledEvent(id:n.id,movieId:'${n.tmdbId}',movieTitle:n.title,posterUrl:n.posterPath,scheduledDate:n.startsAt,platform:n.platform ?? '',runtime:n.runtimeMinutes ?? 0,genres:log?.genres ?? const [],isReviewed:review != null,rating:review?.rating.toDouble(),note:review?.body,isWatched:n.status=='watched' || log != null,reminderOffsetMinutes:preferences.reminderLeadMinutes);
+    return ScheduledEvent(id:n.id,movieId:'${n.tmdbId}',movieTitle:n.title,posterUrl:n.posterPath,scheduledDate:n.startsAt,platform:n.platform ?? '',googleEventId:n.googleEventId,runtime:n.runtimeMinutes ?? 0,genres:log?.genres ?? const [],isReviewed:review != null,rating:review?.rating.toDouble(),note:review?.body,isWatched:n.status=='watched' || log != null,reminderOffsetMinutes:preferences.reminderLeadMinutes);
   }).toList();
   UserPreferences preferences = UserPreferences();
   UserStats stats = UserStats();
