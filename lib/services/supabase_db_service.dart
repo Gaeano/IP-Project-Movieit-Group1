@@ -1,7 +1,4 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:convert';
-import 'dart:html' as html;
-import 'package:file_picker/file_picker.dart';
 import '../models/planner_models.dart';
 import '../models/watchlist_item.dart';
 import '../models/scheduled_event.dart';
@@ -80,29 +77,4 @@ class SupabaseDbService {
   Future<void> updateNight(ScheduledMovieNight night) => client.from('scheduled_movie_nights').update(night.toJson()..remove('id')..remove('user_id')).eq('user_id',userId).eq('id',night.id);
   Future<void> deleteNight(String id) => client.from('scheduled_movie_nights').delete().eq('user_id',userId).eq('id',id);
 
-  Future<void> exportDatabase() async {
-    final data = await loadPlannerData();
-    final json = jsonEncode({'scheduled_movie_nights':data[0], 'watch_logs':data[1], 'reviews':data[2], 'watchlist_items':data[3], 'user_preferences':data[4]});
-    final blob = html.Blob([utf8.encode(json)], 'application/json');
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    html.AnchorElement(href:url)..setAttribute('download','movieit_backup.json')..click();
-    html.Url.revokeObjectUrl(url);
-  }
-
-  Future<bool> importDatabase() async {
-    final result = await FilePicker.platform.pickFiles(type:FileType.custom, allowedExtensions:['json'], withData:true);
-    if (result == null || result.files.single.bytes == null) return false;
-    final backup = jsonDecode(utf8.decode(result.files.single.bytes!)) as Map<String,dynamic>;
-    final uid = userId;
-    for (final table in ['reviews','watch_logs','scheduled_movie_nights','watchlist_items']) {
-      await client.from(table).delete().eq('user_id', uid);
-    }
-    for (final table in ['scheduled_movie_nights','watch_logs','reviews','watchlist_items']) {
-      final rows = (backup[table] as List<dynamic>? ?? []).map((e) => Map<String,dynamic>.from(e as Map)..['user_id']=uid).toList();
-      if (rows.isNotEmpty) await client.from(table).insert(rows);
-    }
-    final prefs = backup['user_preferences'];
-    if (prefs is Map) await client.from('user_preferences').upsert({...Map<String,dynamic>.from(prefs), 'user_id':uid}, onConflict:'user_id');
-    return true;
-  }
 }

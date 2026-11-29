@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:movieit/providers/planner_provider.dart';
-import 'package:movieit/widgets/import_export_modal.dart';
 import 'package:movieit/widgets/schedule_movie_modal.dart';
 import 'package:movieit/widgets/universal_banner.dart';
 import '../theme/app_styles.dart';
@@ -74,33 +73,6 @@ class _TopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _ScheduleMovieNightButton(compact: compact),
-              SizedBox(width: compact ? 8 : 12),
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      barrierColor: Colors.black.withValues(alpha: 0.7),
-                      builder: (context) => const ImportExportModal(),
-                    );
-                  },
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.plannerSurface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.cardBorder),
-                    ),
-                    child: const Icon(
-                      Icons.import_export_rounded,
-                      color: AppColors.textSecondary,
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ],

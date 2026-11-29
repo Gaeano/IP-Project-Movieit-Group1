@@ -30,7 +30,6 @@ environment:
 dependencies:
    
     
-  file_picker: ^3.0.4
   flutter:
     sdk: flutter
 
